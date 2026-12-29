@@ -52,7 +52,7 @@ class EavValueController extends Controller
         }
         $value = $action->execute($data, null, $image);
 
-        return redirect()->route('eav_values.edit', $value)->with('status', __('EAV value created.'));
+        return redirect()->route('__.eav_values.edit', ['value' => $value])->with('status', __('EAV value created.'));
     }
 
     public function edit(EavValue $value): View
@@ -74,13 +74,13 @@ class EavValueController extends Controller
         }
         $action->execute($data, $value, $image);
 
-        return redirect()->route('eav_values.edit', $value)->with('status', __('EAV value updated.'));
+        return redirect()->route('__.eav_values.edit', ['value' => $value])->with('status', __('EAV value updated.'));
     }
 
     public function destroy(EavValue $value, DeleteEavValue $action): RedirectResponse
     {
         $action->execute($value);
 
-        return redirect()->route('eav_values.index')->with('status', __('EAV value deleted.'));
+        return redirect()->route('__.eav_values.index')->with('status', __('EAV value deleted.'));
     }
 }

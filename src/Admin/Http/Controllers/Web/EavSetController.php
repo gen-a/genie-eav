@@ -48,7 +48,7 @@ class EavSetController extends Controller
         $set = $action->execute($input->validate($request));
 
         return redirect()
-            ->route('eav_sets.edit', $set)
+            ->route('__.eav_sets.edit', ['set' => $set])
             ->with('status', __('EAV set created.'));
     }
 
@@ -68,7 +68,7 @@ class EavSetController extends Controller
         $action->execute($input->validate($request), $set);
 
         return redirect()
-            ->route('eav_sets.edit', $set)
+            ->route('__.eav_sets.edit', ['set' => $set])
             ->with('status', __('EAV set updated.'));
     }
 
@@ -77,7 +77,7 @@ class EavSetController extends Controller
         $action->execute($set);
 
         return redirect()
-            ->route('eav_sets.index')
+            ->route('__.eav_sets.index')
             ->with('status', __('EAV set deleted.'));
     }
 }

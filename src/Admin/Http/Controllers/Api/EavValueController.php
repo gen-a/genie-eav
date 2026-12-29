@@ -18,8 +18,12 @@ class EavValueController extends Controller
 {
     public function index(Request $request, EavValueResource $resource): JsonResponse
     {
+        $baseQuery = EavValue::query()->with(['translations', 'attribute', 'details.translations']);
+        if ($request->filled('order')) {
+            $baseQuery->withoutGlobalScope('ordered');
+        }
         $query = (new EavValue())->scopeRequested(
-            EavValue::query()->with(['translations', 'attribute', 'details.translations']),
+            $baseQuery,
             $request->all()
         );
         $values = $query->paginate(max(1, min(100, (int) $request->query('per_page', config('eav.admin.per_page', 20)))));

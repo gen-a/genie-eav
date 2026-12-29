@@ -48,7 +48,7 @@ class EavAttributeController extends Controller
     {
         $attribute = $action->execute($input->validate($request));
 
-        return redirect()->route('eav_attributes.edit', $attribute)->with('status', __('EAV attribute created.'));
+        return redirect()->route('__.eav_attributes.edit', ['attribute' => $attribute])->with('status', __('EAV attribute created.'));
     }
 
     public function edit(EavAttribute $attribute): View
@@ -69,13 +69,13 @@ class EavAttributeController extends Controller
     ): RedirectResponse {
         $action->execute($input->validate($request), $attribute);
 
-        return redirect()->route('eav_attributes.edit', $attribute)->with('status', __('EAV attribute updated.'));
+        return redirect()->route('__.eav_attributes.edit', ['attribute' => $attribute])->with('status', __('EAV attribute updated.'));
     }
 
     public function destroy(EavAttribute $attribute, DeleteEavAttribute $action): RedirectResponse
     {
         $action->execute($attribute);
 
-        return redirect()->route('eav_attributes.index')->with('status', __('EAV attribute deleted.'));
+        return redirect()->route('__.eav_attributes.index')->with('status', __('EAV attribute deleted.'));
     }
 }
