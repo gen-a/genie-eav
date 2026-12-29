@@ -65,10 +65,15 @@ class SaveEavValue
                 }
 
                 if ($hasTranslations || $isNew) {
-                    foreach ($locales as $locale) {
+                    $translationLocales = $isNew ? $locales : array_keys($translations);
+                    foreach ($translationLocales as $locale) {
                         $translation = $translations[$locale] ?? [];
                         if (! is_array($translation)) {
                             throw new InvalidArgumentException(sprintf('Translation for locale [%s] must be an array.', $locale));
+                        }
+
+                        if (! $isNew && ! array_key_exists('name', $translation)) {
+                            continue;
                         }
 
                         DB::table('eav_values_translations')->updateOrInsert(
@@ -114,10 +119,21 @@ class SaveEavValue
                     }
 
                     if (array_key_exists('translations', $details) || $isNew) {
-                        foreach ($locales as $locale) {
+                        $detailTranslationLocales = $isNew ? $locales : array_keys($detailTranslations);
+                        foreach ($detailTranslationLocales as $locale) {
                             $translation = $detailTranslations[$locale] ?? [];
                             if (! is_array($translation)) {
                                 throw new InvalidArgumentException(sprintf('Detail translation for locale [%s] must be an array.', $locale));
+                            }
+
+                            $translationAttributes = [];
+                            foreach (['info', 'href'] as $field) {
+                                if ($isNew || array_key_exists($field, $translation)) {
+                                    $translationAttributes[$field] = $translation[$field] ?? '';
+                                }
+                            }
+                            if ($translationAttributes === []) {
+                                continue;
                             }
 
                             DB::table('eav_value_details_translations')->updateOrInsert(
@@ -125,10 +141,7 @@ class SaveEavValue
                                     'parent_id' => $detail->getKey(),
                                     'locale' => $locale,
                                 ],
-                                [
-                                    'info' => $translation['info'] ?? '',
-                                    'href' => $translation['href'] ?? '',
-                                ]
+                                $translationAttributes
                             );
                         }
                     }

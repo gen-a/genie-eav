@@ -24,9 +24,12 @@ class SaveEavAttribute
             throw new InvalidArgumentException('The translations value must be an array.');
         }
 
-        foreach (array_keys($translations) as $locale) {
+        foreach ($translations as $locale => $translation) {
             if (! in_array($locale, $locales, true)) {
                 throw new InvalidArgumentException(sprintf('Unsupported locale [%s].', $locale));
+            }
+            if (! is_array($translation)) {
+                throw new InvalidArgumentException(sprintf('Translation for locale [%s] must be an array.', $locale));
             }
         }
 
@@ -47,11 +50,15 @@ class SaveEavAttribute
                 return $attribute->load('translations');
             }
 
-            $update = $attributes;
+            $attribute->update($attributes);
             if ($hasTranslations) {
-                $update['translations'] = $translations;
+                foreach ($translations as $locale => $translation) {
+                    DB::table('eav_attributes_translations')->updateOrInsert(
+                        ['parent_id' => $attribute->getKey(), 'locale' => $locale],
+                        array_intersect_key($translation, array_flip(['name', 'description', 'admin_notice']))
+                    );
+                }
             }
-            $attribute->update($update);
 
             return $attribute->refresh()->load('translations');
         });

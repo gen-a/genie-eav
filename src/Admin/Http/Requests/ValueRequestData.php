@@ -28,6 +28,8 @@ class ValueRequestData
         ];
 
         foreach ($locales as $locale) {
+            $rules["translations.{$locale}"] = ['sometimes', 'array:name'];
+            $rules["details.translations.{$locale}"] = ['sometimes', 'array:info,href'];
             $rules["translations.{$locale}.name"] = ['nullable', 'string', 'max:255'];
             $rules["details.translations.{$locale}.info"] = ['nullable', 'string'];
             $rules["details.translations.{$locale}.href"] = ['nullable', 'string', 'max:255'];

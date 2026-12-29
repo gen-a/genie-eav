@@ -82,6 +82,37 @@ class EavValueActionTest extends TestCase
     }
 
     #[Test]
+    public function it_preserves_unsubmitted_locales_and_fields_during_translation_updates(): void
+    {
+        $set = EavSet::create(['code' => 'products']);
+        $attribute = EavAttribute::create(['set_id' => $set->getKey(), 'code' => 'color']);
+        $action = new SaveEavValue();
+        $value = $action->execute([
+            'attribute_id' => $attribute->getKey(),
+            'translations' => ['en' => ['name' => 'Red'], 'uk' => ['name' => 'Червоний']],
+            'details' => [
+                'translations' => [
+                    'en' => ['info' => 'Warm red', 'href' => '/red'],
+                    'uk' => ['info' => 'Теплий червоний', 'href' => '/chervonyi'],
+                ],
+            ],
+        ]);
+
+        $updated = $action->execute([
+            'attribute_id' => $attribute->getKey(),
+            'translations' => ['en' => ['name' => 'Crimson']],
+            'details' => ['translations' => ['en' => ['info' => 'Deep red']]],
+        ], $value);
+
+        self::assertSame('Crimson', $updated->translate('name', 'en'));
+        self::assertSame('Червоний', $updated->translate('name', 'uk'));
+        self::assertSame('Deep red', $updated->details?->translate('info', 'en'));
+        self::assertSame('/red', $updated->details?->translate('href', 'en'));
+        self::assertSame('Теплий червоний', $updated->details?->translate('info', 'uk'));
+        self::assertSame('/chervonyi', $updated->details?->translate('href', 'uk'));
+    }
+
+    #[Test]
     public function it_deletes_a_value_and_its_detail(): void
     {
         $set = EavSet::create(['code' => 'products', 'translations' => ['en' => ['name' => 'Products'], 'uk' => ['name' => 'Товари']]]);

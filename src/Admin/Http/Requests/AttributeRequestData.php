@@ -22,6 +22,7 @@ class AttributeRequestData
         $translationRules = [];
 
         foreach ($locales as $locale) {
+            $translationRules["translations.{$locale}"] = ['sometimes', 'array:name,description,admin_notice'];
             $translationRules["translations.{$locale}.name"] = ['nullable', 'string', 'max:255'];
             $translationRules["translations.{$locale}.description"] = ['nullable', 'string'];
             $translationRules["translations.{$locale}.admin_notice"] = ['nullable', 'string'];

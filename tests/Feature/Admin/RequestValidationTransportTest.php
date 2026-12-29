@@ -66,6 +66,44 @@ class RequestValidationTransportTest extends TestCase
     }
 
     #[Test]
+    public function it_rejects_non_array_locale_translation_values_on_web_and_api(): void
+    {
+        $set = EavSet::create(['code' => 'products']);
+        $attribute = EavAttribute::create(['set_id' => $set->getKey(), 'code' => 'color']);
+
+        $setInput = ['translations' => ['en' => 'invalid']];
+        $this->from('/admin/eav_sets/create')
+            ->post('/admin/eav_sets', $setInput)
+            ->assertRedirect('/admin/eav_sets/create')
+            ->assertSessionHasErrors(['translations.en']);
+        $this->postJson('/api/admin/eav_sets', $setInput)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['translations.en']);
+
+        $attributeInput = ['set_id' => $set->getKey(), 'translations' => ['en' => 'invalid']];
+        $this->from('/admin/eav_attributes/create')
+            ->post('/admin/eav_attributes', $attributeInput)
+            ->assertRedirect('/admin/eav_attributes/create')
+            ->assertSessionHasErrors(['translations.en']);
+        $this->postJson('/api/admin/eav_attributes', $attributeInput)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['translations.en']);
+
+        $valueInput = [
+            'attribute_id' => $attribute->getKey(),
+            'translations' => ['en' => 'invalid'],
+            'details' => ['translations' => ['en' => 'invalid']],
+        ];
+        $this->from('/admin/eav_values/create')
+            ->post('/admin/eav_values', $valueInput)
+            ->assertRedirect('/admin/eav_values/create')
+            ->assertSessionHasErrors(['translations.en', 'details.translations.en']);
+        $this->postJson('/api/admin/eav_values', $valueInput)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['translations.en', 'details.translations.en']);
+    }
+
+    #[Test]
     public function it_requires_parent_ids_for_attribute_and_value_patch_requests_on_web_and_api(): void
     {
         $set = EavSet::create(['code' => 'products']);

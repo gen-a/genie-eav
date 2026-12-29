@@ -25,6 +25,7 @@ class SetRequestData
         $translationRules = [];
 
         foreach ($locales as $locale) {
+            $translationRules["translations.{$locale}"] = ['sometimes', 'array:name,description'];
             $translationRules["translations.{$locale}.name"] = ['nullable', 'string', 'max:255'];
             $translationRules["translations.{$locale}.description"] = ['nullable', 'string'];
         }

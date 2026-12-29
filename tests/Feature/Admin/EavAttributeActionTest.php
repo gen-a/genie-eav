@@ -90,6 +90,26 @@ class EavAttributeActionTest extends TestCase
     }
 
     #[Test]
+    public function it_can_add_a_translation_locale_after_creation(): void
+    {
+        $set = EavSet::create(['code' => 'products']);
+        $action = new SaveEavAttribute();
+        $attribute = $action->execute([
+            'set_id' => $set->getKey(),
+            'code' => 'color',
+            'translations' => ['en' => ['name' => 'Color']],
+        ]);
+
+        $updated = $action->execute([
+            'set_id' => $set->getKey(),
+            'translations' => ['uk' => ['name' => 'Колір']],
+        ], $attribute);
+
+        self::assertSame('Color', $updated->translate('name', 'en'));
+        self::assertSame('Колір', $updated->translate('name', 'uk'));
+    }
+
+    #[Test]
     public function it_deletes_an_attribute(): void
     {
         $set = EavSet::create(['code' => 'products']);

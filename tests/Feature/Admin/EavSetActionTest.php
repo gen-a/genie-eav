@@ -73,6 +73,23 @@ class EavSetActionTest extends TestCase
     }
 
     #[Test]
+    public function it_can_add_a_translation_locale_after_creation(): void
+    {
+        $action = new SaveEavSet();
+        $set = $action->execute([
+            'code' => 'products',
+            'translations' => ['en' => ['name' => 'Products']],
+        ]);
+
+        $updated = $action->execute([
+            'translations' => ['uk' => ['name' => 'Товари']],
+        ], $set);
+
+        self::assertSame('Products', $updated->translate('name', 'en'));
+        self::assertSame('Товари', $updated->translate('name', 'uk'));
+    }
+
+    #[Test]
     public function it_deletes_a_set(): void
     {
         $set = EavSet::create([
