@@ -8,8 +8,11 @@ use Genie\Eav\Models\EavAttribute;
 use Genie\Eav\Models\EavSet;
 use Genie\Eav\Models\EavValue;
 use Genie\Eav\Tests\TestCase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 
 class RequestValidationTransportTest extends TestCase
 {
@@ -85,5 +88,70 @@ class RequestValidationTransportTest extends TestCase
         $this->patchJson('/api/admin/eav_values/' . $value->getKey(), ['position' => 2])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['attribute_id']);
+    }
+
+    #[Test]
+    public function it_rejects_malformed_or_missing_parent_ids_for_web_and_api_updates(): void
+    {
+        $set = EavSet::create(['code' => 'products']);
+        $attribute = EavAttribute::create(['set_id' => $set->getKey(), 'code' => 'color']);
+        $value = EavValue::create(['attribute_id' => $attribute->getKey()]);
+
+        $this->from('/admin/eav_attributes/' . $attribute->getKey() . '/edit')
+            ->patch('/admin/eav_attributes/' . $attribute->getKey(), ['set_id' => 'invalid'])
+            ->assertRedirect('/admin/eav_attributes/' . $attribute->getKey() . '/edit')
+            ->assertSessionHasErrors(['set_id']);
+
+        $this->patchJson('/api/admin/eav_attributes/' . $attribute->getKey(), ['set_id' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['set_id']);
+
+        $this->from('/admin/eav_values/' . $value->getKey() . '/edit')
+            ->patch('/admin/eav_values/' . $value->getKey(), ['attribute_id' => 'invalid'])
+            ->assertRedirect('/admin/eav_values/' . $value->getKey() . '/edit')
+            ->assertSessionHasErrors(['attribute_id']);
+
+        $this->patchJson('/api/admin/eav_values/' . $value->getKey(), ['attribute_id' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['attribute_id']);
+    }
+
+    #[Test]
+    public function it_returns_not_found_for_missing_admin_records_on_web_and_api(): void
+    {
+        $this->get('/admin/eav_sets/999999/edit')->assertNotFound();
+        $this->get('/admin/eav_attributes/999999/edit')->assertNotFound();
+        $this->get('/admin/eav_values/999999/edit')->assertNotFound();
+
+        $this->getJson('/api/admin/eav_sets/999999')->assertNotFound();
+        $this->getJson('/api/admin/eav_attributes/999999')->assertNotFound();
+        $this->getJson('/api/admin/eav_values/999999')->assertNotFound();
+    }
+
+    #[Test]
+    public function it_returns_server_errors_when_detail_image_storage_fails_on_web_and_api(): void
+    {
+        $set = EavSet::create(['code' => 'products']);
+        $attribute = EavAttribute::create(['set_id' => $set->getKey(), 'code' => 'image']);
+        $existingValues = EavValue::query()->count();
+
+        Storage::shouldReceive('putFileAs')
+            ->twice()
+            ->andThrow(new RuntimeException('Image storage is unavailable.'));
+
+        $this->from('/admin/eav_values/create')
+            ->post('/admin/eav_values', [
+                'attribute_id' => $attribute->getKey(),
+                'details' => ['image' => UploadedFile::fake()->create('image.png', 10, 'image/png')],
+            ])
+            ->assertStatus(500);
+
+        $this->post('/api/admin/eav_values', [
+            'attribute_id' => $attribute->getKey(),
+            'details' => ['image' => UploadedFile::fake()->create('image.png', 10, 'image/png')],
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(500);
+
+        self::assertSame($existingValues, EavValue::query()->count());
     }
 }
