@@ -47,7 +47,7 @@ class RequestValidationTransportTest extends TestCase
             ->assertRedirect('/admin/eav_attributes/create')
             ->assertSessionHasErrors(['set_id']);
 
-        $this->postJson('/api/admin/eav_attributes', ['code' => 'color'])
+        $this->postJson('/api/uk/admin/eav_attributes', ['code' => 'color'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['set_id']);
     }
@@ -187,5 +187,111 @@ class RequestValidationTransportTest extends TestCase
                 static fn ($attributes): bool =>
                 $attributes->first()?->code === 'sort' . $suffix . 'alpha'
             );
+    }
+
+    #[Test]
+    public function it_translates_validation_messages_and_all_admin_blade_pages(): void
+    {
+        app()->setLocale('uk');
+
+        $this->from('/uk/admin/eav_attributes/create')
+            ->post('/uk/admin/eav_attributes', ['code' => 'color'])
+            ->assertRedirect('/uk/admin/eav_attributes/create')
+            ->assertSessionHasErrors(['set_id']);
+        $this->get('/uk/admin/eav_attributes/create')
+            ->assertOk()
+            ->assertSee('Поле «Набір» обов’язкове.');
+
+        $this->postJson('/api/uk/admin/eav_attributes', ['code' => 'color'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.set_id.0', 'Поле «Набір» обов’язкове.');
+
+        config()->set('polyglot.locales.all', []);
+        $this->postJson('/api/uk/admin/eav_sets', [
+            'translations' => ['en' => ['name' => 'Products']],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.translations.0', 'Одна або кілька мов перекладу не підтримуються.');
+
+        config()->set('polyglot.locales.all', ['en', 'uk']);
+        $setResponse = $this->post('/uk/admin/eav_sets', ['code' => 'dictionary-set'])
+            ->assertRedirect();
+        $setResponse->assertSessionHas('status', 'Набір EAV створено.');
+        $setId = EavSet::query()->where('code', 'dictionary-set')->value('id');
+        $attribute = EavAttribute::create(['set_id' => $setId, 'code' => 'dictionary-attribute']);
+        $value = EavValue::create(['attribute_id' => $attribute->getKey()]);
+        $value->details()->create(['image' => 'dictionary-image.png']);
+
+        $this->getJson('/api/uk/admin/eav_sets/' . $setId)
+            ->assertOk()
+            ->assertJsonPath('data.code', 'dictionary-set');
+        $this->getJson('/api/uk/admin/eav_attributes/' . $attribute->getKey())
+            ->assertOk()
+            ->assertJsonPath('data.code', 'dictionary-attribute');
+        $this->patchJson('/api/uk/admin/eav_attributes/' . $attribute->getKey(), [
+            'set_id' => $setId,
+            'code' => 'dictionary-attribute-updated',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.code', 'dictionary-attribute-updated');
+        $this->getJson('/api/uk/admin/eav_values/' . $value->getKey())
+            ->assertOk()
+            ->assertJsonPath('data.attribute_id', $attribute->getKey());
+
+        $this->postJson('/api/uk/admin/eav_values', ['attribute_id' => 0])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.attribute_id.0', 'Вибране значення поля «Атрибут» недійсне.');
+        $imageResponse = $this->post('/api/uk/admin/eav_values', [
+            'attribute_id' => $attribute->getKey(),
+            'details' => ['image' => UploadedFile::fake()->create('notes.txt', 1, 'text/plain')],
+        ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['details.image']);
+        self::assertSame(
+            'Поле «Зображення» має містити зображення.',
+            $imageResponse->json('errors')['details.image'][0] ?? null
+        );
+
+        $this->get('/uk/admin/eav_sets/create')
+            ->assertOk()
+            ->assertSee('Створити набір EAV')
+            ->assertSee('Зберегти')
+            ->assertSee('Скасувати');
+        $this->get('/uk/admin/eav_sets/' . $setId . '/edit')
+            ->assertOk()
+            ->assertSee('Редагувати набір EAV');
+        $this->get('/uk/admin/eav_attributes/create')
+            ->assertOk()
+            ->assertSee('Створити атрибут EAV')
+            ->assertSee('Модифікатор доступу');
+        $this->get('/uk/admin/eav_attributes/' . $attribute->getKey() . '/edit')
+            ->assertOk()
+            ->assertSee('Редагувати атрибут EAV');
+        $this->get('/uk/admin/eav_values/create')
+            ->assertOk()
+            ->assertSee('Створити значення EAV')
+            ->assertSee('Зображення');
+        $this->get('/uk/admin/eav_values/' . $value->getKey() . '/edit')
+            ->assertOk()
+            ->assertSee('Редагувати значення EAV')
+            ->assertSee('Поточне зображення значення')
+            ->assertSee('Видалити поточне зображення');
+
+        $suffix = Str::lower(Str::random(8));
+        EavSet::create(['code' => 'dictionary' . $suffix . 'one']);
+        EavSet::create(['code' => 'dictionary' . $suffix . 'two']);
+        $this->get('/uk/admin/eav_sets?search=dictionary' . $suffix . '&per_page=1')
+            ->assertOk()
+            ->assertSee('Початковий порядок')
+            ->assertSee('Навігація сторінками')
+            ->assertSee('Наступна');
+        $this->get('/uk/admin/eav_attributes')
+            ->assertOk()
+            ->assertSee('Усі набори')
+            ->assertSee('Фільтрувати');
+        $this->get('/uk/admin/eav_values')
+            ->assertOk()
+            ->assertSee('Усі атрибути')
+            ->assertSee('Очистити');
     }
 }

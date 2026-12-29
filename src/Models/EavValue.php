@@ -109,6 +109,7 @@ class EavValue extends Model
      */
     public function scopeRequested(Builder $builder, array $inputs = [])
     {
+        $builder = $builder->withoutGlobalScope('translated');
         $builder = $this->scopeTranslated($builder);
         return IndexInputsToQuery::query($builder)
             ->setAliases(['name' => 'name', 'attribute' => 'attribute_id'])

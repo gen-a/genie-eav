@@ -33,7 +33,12 @@ class ValueRequestData
             $rules["details.translations.{$locale}.href"] = ['nullable', 'string', 'max:255'];
         }
 
-        $data = Validator::make($request->all(), $rules)->validate();
+        $data = Validator::make(
+            $request->all(),
+            $rules,
+            AdminValidationMessages::messages(),
+            AdminValidationMessages::attributes($locales)
+        )->validate();
 
         foreach ([
             'translations' => $data['translations'] ?? [],
@@ -46,7 +51,7 @@ class ValueRequestData
             $unknownLocales = array_diff(array_keys($translations), $locales);
             if ($unknownLocales !== []) {
                 throw ValidationException::withMessages([
-                    $field => ['One or more translation locales are not supported.'],
+                    $field => [__('One or more translation locales are not supported.')],
                 ]);
             }
         }

@@ -5,11 +5,15 @@ declare(strict_types=1);
 use Genie\Eav\Admin\Http\Controllers\Web\EavAttributeController;
 use Genie\Eav\Admin\Http\Controllers\Web\EavSetController;
 use Genie\Eav\Admin\Http\Controllers\Web\EavValueController;
+use Genie\Eav\Admin\Http\Middleware\RemoveLocaleRouteParameter;
 use Genie\Polyglot\Polyglot;
 use Illuminate\Support\Facades\Route;
 
-Polyglot::localizeRoutes(function (): void {
-    Route::middleware(config('eav.admin.middleware.web', ['web']))
+$middleware = config('eav.admin.middleware.web', ['web']);
+$middleware = is_array($middleware) ? $middleware : [$middleware];
+
+Polyglot::localizeRoutes(function () use ($middleware): void {
+    Route::middleware([...$middleware, RemoveLocaleRouteParameter::class])
         ->prefix(config('eav.admin.web_prefix', 'admin'))
         ->name('eav_')
         ->group(function (): void {

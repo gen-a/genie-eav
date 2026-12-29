@@ -19,6 +19,7 @@ class ServiceProvider extends LaravelServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
+        $this->loadJsonTranslationsFrom(__DIR__ . '/../resources/lang');
 
         if (config('eav.enabled', true)) {
             $this->loadViewsFrom(__DIR__ . '/../resources/views', 'eav');

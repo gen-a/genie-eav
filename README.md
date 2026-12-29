@@ -158,3 +158,7 @@ The API supports partial `PATCH` updates. When `translations` or `details` are o
 ### EAV value detail images
 
 The Admin layer validates uploaded detail images (up to 10 MB). Replacing or removing an image defers deletion of the previous file until the database transaction commits. If saving fails, the newly uploaded file is cleaned up. Admin deletion of a value also defers detail-image cleanup until commit.
+
+### Admin interface translations
+
+The Admin interface includes English and Ukrainian dictionaries for Blade labels, confirmation prompts, flash messages, validation errors, and pagination controls. These strings follow the current application locale. Form fields for EAV content continue to follow the locales configured by Genie Polyglot.

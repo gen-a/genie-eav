@@ -7,6 +7,7 @@
 - Shared request validation, save/delete actions, and API serialization for Admin resources.
 - Configurable Admin route prefixes and Web/API middleware.
 - Translation form fields based on Genie Polyglot locale configuration.
+- English and Ukrainian dictionaries for Admin UI, validation messages, and pagination controls.
 - Filtering and sorting for EAV set, attribute, and value lists, with selected filters preserved across pagination.
 - Regression coverage for cascading deletion of attributes, values, details, and translation rows.
 
@@ -20,3 +21,4 @@
 - Defer deletion of replaced, removed, or cascade-deleted detail images until the database transaction commits.
 - Clean up newly uploaded files when saving fails and use unique filenames for uploaded detail images.
 - Expand set and attribute searches to include their codes and link attributes to sets and values to attributes.
+- Avoid duplicate translation joins when listing EAV values in a non-default locale.

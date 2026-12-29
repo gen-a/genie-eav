@@ -41,7 +41,7 @@ class AttributeRequestData
                 ? ['sometimes', 'array']
                 : ['sometimes', 'array:' . implode(',', $locales)],
             ...$translationRules,
-        ]);
+        ], AdminValidationMessages::messages(), AdminValidationMessages::attributes($locales));
 
         $data = $validator->validate();
 
@@ -49,7 +49,7 @@ class AttributeRequestData
             $unknownLocales = array_diff(array_keys($data['translations']), $locales);
             if ($unknownLocales !== []) {
                 throw ValidationException::withMessages([
-                    'translations' => ['One or more translation locales are not supported.'],
+                    'translations' => [__('One or more translation locales are not supported.')],
                 ]);
             }
         }
