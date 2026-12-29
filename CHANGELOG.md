@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 - Initial EAV Admin implementation for EAV sets, attributes, and values with Blade Web and JSON API CRUD.
 - Bidirectional set-to-attribute and attribute-to-value Eloquent relationships.
