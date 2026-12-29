@@ -17,8 +17,12 @@ class EavAttributeController extends Controller
 {
     public function index(Request $request, EavAttributeResource $resource): JsonResponse
     {
+        $baseQuery = EavAttribute::query()->with(['translations', 'set']);
+        if ($request->filled('order')) {
+            $baseQuery->withoutGlobalScope('ordered');
+        }
         $query = (new EavAttribute())->scopeRequested(
-            EavAttribute::query()->with(['translations', 'set']),
+            $baseQuery,
             $request->all()
         );
         $attributes = $query->paginate(max(1, min(100, (int) $request->query('per_page', config('eav.admin.per_page', 20)))));

@@ -17,8 +17,12 @@ class EavSetController extends Controller
 {
     public function index(Request $request, EavSetResource $resource): JsonResponse
     {
+        $baseQuery = EavSet::query()->with('translations');
+        if ($request->filled('order')) {
+            $baseQuery->withoutGlobalScope('ordered');
+        }
         $query = (new EavSet())->scopeRequested(
-            EavSet::query()->with('translations'),
+            $baseQuery,
             $request->all()
         );
 

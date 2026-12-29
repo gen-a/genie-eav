@@ -11,6 +11,7 @@ use Genie\Eav\Tests\TestCase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 
@@ -153,5 +154,38 @@ class RequestValidationTransportTest extends TestCase
             ->assertStatus(500);
 
         self::assertSame($existingValues, EavValue::query()->count());
+    }
+
+    #[Test]
+    public function it_applies_explicit_order_to_api_set_and_attribute_lists(): void
+    {
+        $suffix = Str::lower(Str::random(12));
+        $firstSet = EavSet::create(['code' => 'sort' . $suffix . 'zulu']);
+        EavSet::create(['code' => 'sort' . $suffix . 'alpha']);
+        EavAttribute::create(['set_id' => $firstSet->getKey(), 'code' => 'sort' . $suffix . 'zulu']);
+        EavAttribute::create(['set_id' => $firstSet->getKey(), 'code' => 'sort' . $suffix . 'alpha']);
+
+        $this->getJson('/api/admin/eav_sets?search=sort' . $suffix . '&order=code-asc&per_page=1')
+            ->assertOk()
+            ->assertJsonPath('data.0.code', 'sort' . $suffix . 'alpha')
+            ->assertJsonPath('meta.per_page', 1)
+            ->assertJsonPath('meta.total', 2);
+
+        $this->get('/admin/eav_sets?search=sort' . $suffix . '&order=code-asc&per_page=1')
+            ->assertOk()
+            ->assertViewHas('sets', static fn ($sets): bool => $sets->first()?->code === 'sort' . $suffix . 'alpha');
+
+        $this->getJson('/api/admin/eav_attributes?params[set]=' . $firstSet->getKey() . '&order=code-asc&per_page=20')
+            ->assertOk()
+            ->assertJsonPath('data.0.code', 'sort' . $suffix . 'alpha')
+            ->assertJsonPath('data.1.code', 'sort' . $suffix . 'zulu');
+
+        $this->get('/admin/eav_attributes?params[set]=' . $firstSet->getKey() . '&order=code-asc&per_page=20')
+            ->assertOk()
+            ->assertViewHas(
+                'attributes',
+                static fn ($attributes): bool =>
+                $attributes->first()?->code === 'sort' . $suffix . 'alpha'
+            );
     }
 }
