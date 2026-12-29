@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Genie\Eav\Tests\Feature\Admin;
+
+use Genie\Eav\Models\EavAttribute;
+use Genie\Eav\Models\EavSet;
+use Genie\Eav\Models\EavValue;
+use Genie\Eav\Tests\TestCase;
+use Illuminate\Support\Facades\Artisan;
+use PHPUnit\Framework\Attributes\Test;
+
+class RequestValidationTransportTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('polyglot.locales.all', ['en', 'uk']);
+        config()->set('polyglot.locales.default', 'en');
+        Artisan::call('migrate', ['--force' => true]);
+    }
+
+    #[Test]
+    public function it_returns_equivalent_set_validation_errors_for_web_and_api(): void
+    {
+        $this->from('/admin/eav_sets/create')
+            ->post('/admin/eav_sets', ['translations' => ['de' => ['name' => 'Products']]])
+            ->assertRedirect('/admin/eav_sets/create')
+            ->assertSessionHasErrors(['translations']);
+
+        $this->postJson('/api/admin/eav_sets', ['translations' => ['de' => ['name' => 'Products']]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['translations']);
+    }
+
+    #[Test]
+    public function it_returns_equivalent_attribute_validation_errors_for_web_and_api(): void
+    {
+        $this->from('/admin/eav_attributes/create')
+            ->post('/admin/eav_attributes', ['code' => 'color'])
+            ->assertRedirect('/admin/eav_attributes/create')
+            ->assertSessionHasErrors(['set_id']);
+
+        $this->postJson('/api/admin/eav_attributes', ['code' => 'color'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['set_id']);
+    }
+
+    #[Test]
+    public function it_returns_equivalent_value_validation_errors_for_web_and_api(): void
+    {
+        $this->from('/admin/eav_values/create')
+            ->post('/admin/eav_values', ['translations' => ['en' => ['name' => 'Red']]])
+            ->assertRedirect('/admin/eav_values/create')
+            ->assertSessionHasErrors(['attribute_id']);
+
+        $this->postJson('/api/admin/eav_values', ['translations' => ['en' => ['name' => 'Red']]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['attribute_id']);
+    }
+
+    #[Test]
+    public function it_requires_parent_ids_for_attribute_and_value_patch_requests_on_web_and_api(): void
+    {
+        $set = EavSet::create(['code' => 'products']);
+        $attribute = EavAttribute::create(['set_id' => $set->getKey(), 'code' => 'color']);
+        $value = EavValue::create(['attribute_id' => $attribute->getKey()]);
+
+        $this->from('/admin/eav_attributes/' . $attribute->getKey() . '/edit')
+            ->patch('/admin/eav_attributes/' . $attribute->getKey(), ['code' => 'shade'])
+            ->assertRedirect('/admin/eav_attributes/' . $attribute->getKey() . '/edit')
+            ->assertSessionHasErrors(['set_id']);
+
+        $this->patchJson('/api/admin/eav_attributes/' . $attribute->getKey(), ['code' => 'shade'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['set_id']);
+
+        $this->from('/admin/eav_values/' . $value->getKey() . '/edit')
+            ->patch('/admin/eav_values/' . $value->getKey(), ['position' => 2])
+            ->assertRedirect('/admin/eav_values/' . $value->getKey() . '/edit')
+            ->assertSessionHasErrors(['attribute_id']);
+
+        $this->patchJson('/api/admin/eav_values/' . $value->getKey(), ['position' => 2])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['attribute_id']);
+    }
+}
