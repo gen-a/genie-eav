@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Genie\Eav\Models;
 
 use Genie\Polyglot\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -47,7 +48,7 @@ class EavValueDetail extends Model
 
     protected $translationModel = 'Genie\Eav\Models\EavValueDetailTranslation';
 
-    public function value()
+    public function value(): BelongsTo
     {
         return $this->belongsTo('Genie\Eav\Models\EavValue', 'value_id', 'id');
     }

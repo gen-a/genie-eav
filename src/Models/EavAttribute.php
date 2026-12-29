@@ -10,6 +10,8 @@ use Genie\EloquentToolkit\Support\Position;
 use Genie\Polyglot\Model;
 use Genie\Units\UnitConverter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 class EavAttribute extends Model
@@ -74,9 +76,14 @@ class EavAttribute extends Model
 
     protected $appends = [];
 
-    public function set()
+    public function set(): BelongsTo
     {
         return $this->belongsTo('Genie\Eav\Models\EavSet', 'set_id', 'id');
+    }
+
+    public function values(): HasMany
+    {
+        return $this->hasMany(EavValue::class, 'attribute_id', 'id');
     }
 
     public function getLabelAttribute($src)

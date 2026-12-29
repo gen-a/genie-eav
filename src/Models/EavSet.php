@@ -9,6 +9,7 @@ use Genie\EloquentToolkit\Query\IndexInputsToQuery;
 use Genie\EloquentToolkit\Support\Position;
 use Genie\Polyglot\Model;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EavSet extends Model
 {
@@ -39,9 +40,10 @@ class EavSet extends Model
 
     protected $appends = [];
 
-
-
-
+    public function attributes(): HasMany
+    {
+        return $this->hasMany(EavAttribute::class, 'set_id', 'id');
+    }
 
     public static function boot()
     {

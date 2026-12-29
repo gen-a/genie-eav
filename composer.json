@@ -1,7 +1,14 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
     "name": "genie/eav",
-    "description": "EAV",
+    "description": "Laravel Eloquent Entity-Attribute-Value models with localized Admin CRUD.",
+    "keywords": [
+        "laravel",
+        "eav",
+        "eloquent",
+        "entity-attribute-value",
+        "polyglot"
+    ],
     "type": "library",
     "license": "MIT",
     "require": {

@@ -38,7 +38,9 @@ class EavModelContractTest extends TestCase
         ]);
 
         self::assertSame($set->getKey(), $attribute->set->getKey());
+        self::assertSame($attribute->getKey(), $set->attributes->firstOrFail()->getKey());
         self::assertSame($attribute->getKey(), $value->attribute->getKey());
+        self::assertSame($value->getKey(), $attribute->values->firstOrFail()->getKey());
         self::assertSame($value->getKey(), $value->details?->value?->getKey());
 
         $labeledValue = EavValue::query()

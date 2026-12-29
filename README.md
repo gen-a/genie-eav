@@ -1,164 +1,143 @@
 # genie/eav
 
-EAV
+A Laravel Eloquent Entity-Attribute-Value package with localized sets, attributes, values, and an optional detail record for each value. It includes Web and JSON API administration interfaces.
 
 ## Requirements
 
-- PHP 8.3+
+- PHP 8.3 or later
 - Laravel 13.x
 
 ## Installation
-
-Install the package using Composer:
 
 ```bash
 composer require genie/eav
 ```
 
-The service provider is registered automatically through Laravel package discovery.
+Laravel discovers the service provider automatically. The package registers its migrations, JSON translation dictionaries, and Admin routes. Run the host application's migrations:
+
+```bash
+php artisan migrate
+```
 
 ## Configuration
 
-Publish the default configuration:
+Publish the package configuration when you need to customize it:
 
 ```bash
 php artisan vendor:publish --tag=eav-config
 ```
 
-The configuration file will be available at:
+This creates `config/eav.php`. Defaults are:
 
-```text
-config/eav.php
+```php
+return [
+    'enabled' => true,
+    'admin' => [
+        'web_prefix' => 'admin',
+        'api_prefix' => 'api',
+        'api_admin_prefix' => 'admin',
+        'middleware' => [
+            'web' => ['web'],
+            'api' => ['api'],
+        ],
+        'per_page' => 20,
+    ],
+];
 ```
 
-## Development
+Set `eav.enabled` to `false` to disable the package's Admin routes and views. The Web and API middleware lists can be changed to add authentication or authorization middleware. The package's migrations remain registered when Admin is disabled.
 
-Install development dependencies:
-
-```bash
-composer install
-```
-
-Run tests:
-
-```bash
-composer test
-```
-
-Run static analysis:
-
-```bash
-composer analyse
-```
-
-Check code style:
-
-```bash
-composer format
-```
-
-Apply code formatting:
-
-```bash
-composer format:fix
-```
-
-## Development Status
-
-This package provides an initial Laravel package foundation, including:
-
-- Composer package configuration.
-- Laravel service provider.
-- Configuration publishing.
-- Eight database migrations for EAV sets, attributes, dictionary values, value details, and their translations.
-- PHPUnit testing environment.
-- PHPStan static analysis.
-- PHP-CS-Fixer code style configuration.
-
-Package functionality can be developed incrementally with automated tests.
-
-## License
-
-MIT License. See [LICENSE](LICENSE).
 ## Models
 
-The package provides four translatable Eloquent models: `EavSet`, `EavAttribute`, `EavValue`, and `EavValueDetail`. They extend `Genie\\Polyglot\\Model`; their translation records use dedicated Eloquent models.
+The models are in the `Genie\Eav\Models` namespace and use Genie Polyglot for translations:
+
+- `EavSet`: translated `name` and `description`.
+- `EavAttribute`: translated `name`, `description`, and `admin_notice`.
+- `EavValue`: translated `name`.
+- `EavValueDetail`: translated `info` and `href`, plus optional `color` and image data.
 
 Relationships:
 
-- `EavSet::attributes()`
-- `EavAttribute::set()` and `EavAttribute::values()`
-- `EavValue::attribute()` and `EavValue::details()`
-- `EavValueDetail::value()`
+- `$set->attributes()` and `$set->attributes`.
+- `$attribute->set()`, `$attribute->values()`, and their loaded properties.
+- `$value->attribute()` and `$value->details()`.
+- `$detail->value()`.
 
-All EAV models are located in the `Genie\Eav\Models` namespace:
+For example, create a set and an attribute with translations:
 
 ```php
-use Genie\Eav\Models\\EavSet;
-use Genie\Eav\Models\\EavAttribute;
-use Genie\Eav\Models\\EavValue;
-use Genie\Eav\Models\\EavValueDetail;
+use Genie\Eav\Models\EavAttribute;
+use Genie\Eav\Models\EavSet;
+
+$set = EavSet::create([
+    'code' => 'products',
+    'translations' => [
+        'en' => ['name' => 'Products'],
+        'uk' => ['name' => 'Товари'],
+    ],
+]);
+
+$attribute = EavAttribute::create([
+    'set_id' => $set->getKey(),
+    'code' => 'color',
+    'translations' => [
+        'en' => ['name' => 'Color'],
+        'uk' => ['name' => 'Колір'],
+    ],
+]);
 ```
 
-The translation models are in the same namespace.
+`EavAttribute::set_id` and `EavValue::attribute_id` are required foreign keys. The Admin validation requires them for create and update requests, including PATCH.
 
-## Admin
+## Locales
 
-The package provides Web (Blade) and API (JSON) administration routes. Both interfaces use the same actions and input validation.
+Configure supported locales with Genie Polyglot's `polyglot.locales.all` and `polyglot.locales.default` settings. Admin forms and API resources use the supported locale list. The default locale has no URL prefix; other locales are included in Web and API paths. Admin interface text has English and Ukrainian JSON dictionaries.
 
-Default routes:
+## Admin routes
 
-- Web: `/admin/eav_sets`
-- API: `/api/eav_sets`
+Web routes use Blade views and support index, create, edit, update, and delete operations:
 
-The route names are `eav_sets.*` and `api.eav_sets.*` respectively. The Web interface currently provides list, create, edit, update and delete operations. The API provides the corresponding resource endpoints.
+- `/admin/eav_sets`
+- `/admin/eav_attributes`
+- `/admin/eav_values`
 
-Publish the package configuration with:
+JSON API routes support index, show, create, update, and delete operations:
+
+- `/api/admin/eav_sets`
+- `/api/admin/eav_attributes`
+- `/api/admin/eav_values`
+
+For a non-default locale such as Ukrainian, use `/uk/admin/...` for Web and `/api/uk/admin/...` for the API. Route names use `eav_sets.*`, `eav_attributes.*`, and `eav_values.*` for Web, and `api.eav_sets.*`, `api.eav_attributes.*`, and `api.eav_values.*` for the API. Localized route names have the `__.` prefix.
+
+The API returns resources under `data`. List responses also include pagination metadata under `meta`; validation failures return JSON errors with HTTP 422. Successful creates return HTTP 201, successful deletes return HTTP 204, and missing records return HTTP 404.
+
+### List queries
+
+List endpoints accept `search`, `filters`, `params`, `order`, `per_page`, and `page`. Supported exact parent filters are `params[set]` for attributes and `params[attribute]` for values. Sort fields are `name`, `code`, and `position` for sets and attributes, and `name` and `position` for values. `per_page` is limited to 1–100. Web pagination links retain the current query parameters.
+
+### Updates and value details
+
+PATCH requests may omit fields to leave existing values unchanged. Translation updates preserve locales and individual translation fields that are not submitted. Attribute updates must include `set_id`; value updates must include `attribute_id`.
+
+A value may include `details.color`, `details.image`, and per-locale `details.translations.{locale}.info` / `href`. Images are accepted as multipart form uploads up to 10 MB. An existing image remains unless a replacement is uploaded or `details.remove_image` is set. Image cleanup is deferred until the database transaction commits.
+
+## Development
 
 ```bash
-php artisan vendor:publish --tag=eav-config
+composer install
+composer checkup
 ```
 
-Configure route middleware and prefixes in `config/eav.php`:
+Individual checks are also available:
 
-```php
-'admin' => [
-    'web_prefix' => 'admin',
-    'api_prefix' => 'api',
-    'middleware' => [
-        'web' => ['web', 'auth'],
-        'api' => ['api', 'auth'],
-    ],
-    'per_page' => 20,
-],
+```bash
+composer test
+composer analyse
+composer format
 ```
 
-Translation fields are generated from `config('polyglot.locales.all')`. The default locale is read from `config('polyglot.locales.default')` where a single localized label is needed.
+`composer format` checks formatting without changing files. `composer format:fix` applies formatting.
 
+## License
 
-## Admin
-
-The package provides Web and JSON API CRUD interfaces for EAV sets and attributes. Attribute administration includes its parent set, code, validator, cast type, access modifier, sort order, unit, primary/unilingual flags, and localized name, description, and admin notice. Web routes use `/admin/eav_attributes`; API routes use `/api/eav_attributes`. Authorization middleware and route prefixes are configurable in `config/eav.php`.
-
-### Admin: EAV values
-
-The Admin layer provides Web and JSON API CRUD for EAV values. Each value is edited together with its optional detail data in one form and saved by one action inside a database transaction.
-
-- Web routes: `/admin/eav_values`
-- API routes: `/api/eav_values`
-- Value translations: `name` for each configured Polyglot locale.
-- Detail fields: `color`, `image`, and translated `info` / `href` fields.
-- Image uploads are accepted as multipart form data; the existing image is retained unless a replacement is uploaded or `details.remove_image` is set.
-- Deleting a value explicitly deletes its detail model first so the detail model's image-cleanup lifecycle handler runs. Deleting an attribute or set also traverses descendant values through their model actions, ensuring the same image cleanup runs for cascading Admin deletions.
-
-### Partial API updates
-
-The API supports partial `PATCH` updates. When `translations` or `details` are omitted, existing data is preserved. Attribute updates require `set_id`, and value updates require `attribute_id`, including for PATCH requests.
-
-### EAV value detail images
-
-The Admin layer validates uploaded detail images (up to 10 MB). Replacing or removing an image defers deletion of the previous file until the database transaction commits. If saving fails, the newly uploaded file is cleaned up. Admin deletion of a value also defers detail-image cleanup until commit.
-
-### Admin interface translations
-
-The Admin interface includes English and Ukrainian dictionaries for Blade labels, confirmation prompts, flash messages, validation errors, and pagination controls. These strings follow the current application locale. Form fields for EAV content continue to follow the locales configured by Genie Polyglot.
+MIT. See [LICENSE](LICENSE).

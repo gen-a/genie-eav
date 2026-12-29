@@ -11,6 +11,8 @@ use Genie\EloquentToolkit\Support\Position;
 use Genie\Polyglot\Model;
 use Genie\Units\UnitConverter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -59,12 +61,12 @@ class EavValue extends Model
         parent::__construct($attributes);
     }
 
-    public function attribute()
+    public function attribute(): BelongsTo
     {
         return $this->belongsTo('Genie\Eav\Models\EavAttribute', 'attribute_id', 'id');
     }
 
-    public function details()
+    public function details(): HasOne
     {
         return $this->hasOne('Genie\Eav\Models\EavValueDetail', 'value_id', 'id');
     }
